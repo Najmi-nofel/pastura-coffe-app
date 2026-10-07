@@ -1,0 +1,24 @@
+# Environment files & Secrets
+.env
+.env*.local
+*.env
+
+# Python / Django
+backend-django/env/
+backend-django/__pycache__/
+backend-django/*.py[cod]
+backend-django/.env/
+
+# Node.js / Next.js
+next-app/build/
+next-app/node_modules/
+next-app/.next/
+next-app/out/
+next-app/.env*
+!next-app/.env.example
+
+# System / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from rest_framework import status, viewsets
+from django_filters.rest_framework import DjangoFilterBackend
 from .models import Categories, Products
 from .serializers import CategorySerializer, ProductSerializer
 
@@ -11,7 +12,7 @@ from .serializers import CategorySerializer, ProductSerializer
 # category list
 @api_view(['GET'])
 def categories(request):
-    category = Categories.objects.prefetch_related('products').all()
+    category = Categories.objects.all().order_by('id')
     serializer = CategorySerializer(category, many=True)
     return Response(serializer.data)
 
@@ -53,5 +54,16 @@ def delete_category(request, pk):
 
 # CRUD product
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Products.objects.all()
+    queryset = Products.objects.all().order_by('id')
     serializer_class = ProductSerializer
+
+    # sub_rows
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['category']
+
+    def get_queryset(self):
+        new_queryset = Products.objects.all()
+        category_id = self.request.query_params.get('category')
+        if category_id is not None:
+            new_queryset = self.queryset.filter(category_id=category_id)
+        return new_queryset

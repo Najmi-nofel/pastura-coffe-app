@@ -11,8 +11,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    subRows = ProductSerializer(source='products', many=True, read_only=True)
 
     class Meta:
         model = Categories
-        fields = ['id', 'name', 'slug', 'is_active', 'subRows']
+        fields = ['id', 'name', 'slug', 'is_active']

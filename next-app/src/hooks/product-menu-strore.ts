@@ -45,9 +45,17 @@ interface ProductFormStore {
   isAvailableProduct: boolean;
   isLoading: boolean;
 
+  // subrows state handle
+  productsByCategory: Record<number, Product[]>;
+  loadingCategoriesById: Record<number, boolean>;
+  fetchProductsByCategory: (categoryId: number) => Promise<void>;
+
   // edit by id
   editProduct: number | null;
   editCategory: number | null;
+
+  // delete by id
+  deleteProduct: Product | null;
 
   //   product state action
   setProducts: (products: Product[]) => void;
@@ -62,17 +70,22 @@ interface ProductFormStore {
   setEditProduct: (product: Product) => void;
   setEditCategory: (category: Category) => void;
 
+  setDeleteProduct: (product: Product) => void;
+
   //   helper action
   resetForm: () => void;
 
   // fecth function
   fetchCategory: () => Promise<void>;
-  createCategory: () => Promise<boolean>;
   fetchProducts: () => Promise<void>;
 
+  createCategory: () => Promise<boolean>;
   submitCreateProductForm: () => Promise<boolean>;
+
   submitEditProduct: () => Promise<boolean>;
   submitEditCategory: () => Promise<boolean>;
+
+  submitDeleteProduct: () => Promise<boolean>;
 }
 
 export const useProductFormStore = create<ProductFormStore>((set, get) => ({
@@ -96,6 +109,46 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
 
   editProduct: null,
   editCategory: null,
+
+  deleteProduct: null,
+
+  productsByCategory: {},
+  loadingCategoriesById: {},
+  fetchProductsByCategory: async (categoryId: number) => {
+    set((state) => ({
+      loadingCategoriesById: {
+        ...state.loadingCategoriesById,
+        [categoryId]: true,
+      },
+    }));
+
+    try {
+      const res = await fetch(`/api/product?category=${categoryId}`);
+
+      if (res.ok) {
+        const data: Product[] = await res.json();
+
+        set((state) => ({
+          productsByCategory: {
+            ...state.productsByCategory,
+            [categoryId]: data,
+          },
+        }));
+      }
+    } catch (error) {
+      console.error(
+        `Failed to fetch products for category ${categoryId}:`,
+        error,
+      );
+    } finally {
+      set((state) => ({
+        loadingCategoriesById: {
+          ...state.loadingCategoriesById,
+          [categoryId]: false,
+        },
+      }));
+    }
+  },
 
   // category action
   setCategories: (categories) => set({ categories }),
@@ -147,6 +200,9 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
       isActiveCategory: category.is_active,
     });
   },
+  setDeleteProduct: (product) => {
+    set({ deleteProduct: product });
+  },
   // reset the form after submiting success
   resetForm: () => {
     const currentPreview = get().imagePreview;
@@ -156,6 +212,7 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
     set({
       editProduct: null,
       editCategory: null,
+      deleteProduct: null,
       selectedCategoryById: null,
       categoryName: "",
       isActiveCategory: true,
@@ -373,6 +430,33 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
       setIsLoading(false);
     }
 
+    return false;
+  },
+
+  submitDeleteProduct: async () => {
+    const { deleteProduct, setIsLoading, resetForm, fetchProducts } = get();
+
+    if (!deleteProduct) return false;
+
+    setIsLoading(true);
+
+    try {
+      const res = await fetch(`/api/product/${deleteProduct.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        await fetchProducts();
+        resetForm();
+        return true;
+      }
+
+      const errorData = await res.json();
+      console.error("Delete failed:", errorData);
+    } catch (error) {
+      console.error("Failed to Delete Product:", error);
+    } finally {
+      setIsLoading(false);
+    }
     return false;
   },
 }));

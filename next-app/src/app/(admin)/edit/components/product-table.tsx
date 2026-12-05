@@ -1,4 +1,5 @@
 "use client";
+import { ExpandedState } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,6 +52,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import EditCategoryDialog from "./edit-category-dialog";
+import DeleteDialog from "./delete-dialog";
 
 export type TableRowData = (Category | Product) & { subRows?: TableRowData[] };
 
@@ -68,20 +70,25 @@ const columnHelper = createColumnHelper<typeof features, TableRowData>();
 
 function ProductTable() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState<boolean>(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState<boolean>(false);
+  const [isProduct, setIsProduct] = useState<boolean>(false);
+  const [expanded, setExpanded] = useState<ExpandedState>({});
   const router = useRouter();
   const {
     categories,
-    fetchProducts,
     fetchCategory,
     setEditProduct,
     setEditCategory,
+    setDeleteProduct,
+    productsByCategory,
+    loadingCategoriesById,
+    fetchProductsByCategory,
+    products,
   } = useProductFormStore();
 
   useEffect(() => {
     fetchCategory();
-    fetchProducts();
-  }, [fetchCategory, fetchProducts]);
-  console.log(categories);
+  }, [fetchCategory]);
 
   const columns = useMemo(
     () =>
@@ -110,39 +117,61 @@ function ProductTable() {
               <span>Category</span>
             </div>
           ),
-          cell: ({ row, getValue }) => (
-            <div
-              className="flex items-center gap-2"
-              style={{ paddingLeft: `${row.depth * 1.5}rem` }}
-            >
-              <Checkbox
-                checked={
-                  row.getIsSelected() ||
-                  (row.getCanSelectSubRows() && row.getIsAllSubRowsSelected())
-                }
-                onCheckedChange={() =>
-                  row.getToggleSelectedHandler()({
-                    target: { checked: !row.getIsSelected() },
-                  })
-                }
-              />
-              {row.getCanExpand() ? (
-                <Button
-                  variant="ghost"
-                  onClick={row.getToggleExpandedHandler()}
-                >
-                  {row.getIsExpanded() ? <ChevronDown /> : <ChevronRight />}
-                </Button>
-              ) : (
-                <span />
-              )}
-              {row.depth === 0 ? (
-                <span className="font-bold">{getValue<string>()}</span>
-              ) : (
-                <span> </span>
-              )}
-            </div>
-          ),
+          cell: ({ row, getValue }) => {
+            const categoryId = row.original.id;
+            const isRowLoading = loadingCategoriesById[categoryId];
+
+            const handleToggleExpand = async (e: React.MouseEvent) => {
+              e.stopPropagation();
+              const isExpending = !row.getIsExpanded();
+              // Jika mau buka DAN data produk belum pernah di-fetch sebelumnya
+              if (isExpending) {
+                await fetchProductsByCategory(categoryId);
+              }
+              row.toggleExpanded();
+            };
+
+            return (
+              <div
+                className="flex items-center gap-2"
+                style={{ paddingLeft: `${row.depth * 1.5}rem` }}
+              >
+                <Checkbox
+                  checked={
+                    row.getIsSelected() ||
+                    (row.getCanSelectSubRows() && row.getIsAllSubRowsSelected())
+                  }
+                  onCheckedChange={() =>
+                    row.getToggleSelectedHandler()({
+                      target: { checked: !row.getIsSelected() },
+                    })
+                  }
+                />
+                {row.depth === 0 ? (
+                  <Button
+                    variant="ghost"
+                    onClick={handleToggleExpand}
+                    disabled={isRowLoading}
+                  >
+                    {isRowLoading ? (
+                      <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    ) : row.getIsExpanded() ? (
+                      <ChevronDown />
+                    ) : (
+                      <ChevronRight />
+                    )}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {row.depth === 0 ? (
+                  <span className="font-bold">{getValue<string>()}</span>
+                ) : (
+                  <span> </span>
+                )}
+              </div>
+            );
+          },
         }),
         columnHelper.display({
           id: "productName",
@@ -219,6 +248,11 @@ function ProductTable() {
               setEditCategory(category);
               setIsEditDialogOpen(true);
             };
+            const handleDeleteProduct = (product: Product) => {
+              setDeleteProduct(product);
+              setIsDeleteDialogOpen(true);
+              setIsProduct(true);
+            };
             return (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -253,7 +287,14 @@ function ProductTable() {
                       Edit
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem className="text-destructive">
+                  <DropdownMenuItem
+                    className="text-destructive"
+                    onClick={() =>
+                      productRow
+                        ? handleDeleteProduct(productCell)
+                        : handleDeleteProduct(productCell)
+                    }
+                  >
                     <Trash />
                     Delete
                   </DropdownMenuItem>
@@ -263,7 +304,27 @@ function ProductTable() {
           },
         }),
       ]),
-    [router, setEditCategory, setEditProduct],
+    [
+      fetchProductsByCategory,
+      loadingCategoriesById,
+      router,
+      setDeleteProduct,
+      setEditCategory,
+      setEditProduct,
+    ],
+  );
+
+  type CategoryWithSubRows = Category & {
+    subRows: Product[] | null;
+  };
+
+  const tableData = useMemo<CategoryWithSubRows[]>(
+    () =>
+      categories.map((category) => ({
+        ...category,
+        subRows: productsByCategory[category.id] ?? [],
+      })),
+    [categories, productsByCategory],
   );
 
   const table = useTable(
@@ -271,17 +332,42 @@ function ProductTable() {
       features,
       columns,
       data: categories as TableRowData[],
-      getSubRows: (row) =>
-        (row as Category).subRows as TableRowData[] | undefined,
+      state: { expanded },
+      onExpandedChange: setExpanded,
+      getSubRows: (row) => {
+        if ("slug" in row) {
+          return (productsByCategory[row.id] || []) as TableRowData[];
+        }
+        return undefined;
+      },
+      getRowCanExpand: (row) => row.depth === 0,
     },
     (state) => state,
   );
+
+  // console.log(
+  //   "Category rows:",
+  //   table.getCoreRowModel().rows.map((row) => ({
+  //     id: row.id,
+  //     name: row.original.name,
+  //     childCount: row.subRows.length,
+  //     subRows: row.subRows.map((subRow) => subRow.original),
+  //   })),
+  // );
+
+  console.log(table.getCoreRowModel().rows);
 
   return (
     <>
       <EditCategoryDialog
         open={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
+      />
+      <DeleteDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        isProduct={isProduct}
+        setIsProduct={setIsProduct}
       />
       <div className="rounded-md bg-muted border">
         <Table>

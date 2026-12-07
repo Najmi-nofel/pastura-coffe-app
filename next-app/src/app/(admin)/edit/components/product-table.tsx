@@ -86,6 +86,8 @@ function ProductTable() {
     products,
   } = useProductFormStore();
 
+  console.log("Check 1, melihat data yg di fetch ", productsByCategory[2]);
+
   useEffect(() => {
     fetchCategory();
   }, [fetchCategory]);
@@ -327,11 +329,15 @@ function ProductTable() {
     [categories, productsByCategory],
   );
 
+  const isTableData: number | undefined = tableData.find((c) => c.id === 2)
+    ?.subRows.length;
+  console.log("Check 2, melihat panjang product yg diterima", isTableData);
+
   const table = useTable(
     {
       features,
       columns,
-      data: categories as TableRowData[],
+      data: tableData,
       state: { expanded },
       onExpandedChange: setExpanded,
       getSubRows: (row) => {
@@ -341,21 +347,15 @@ function ProductTable() {
         return undefined;
       },
       getRowCanExpand: (row) => row.depth === 0,
+      autoResetExpanded: false,
+      autoResetPageIndex: false,
     },
     (state) => state,
   );
-
-  // console.log(
-  //   "Category rows:",
-  //   table.getCoreRowModel().rows.map((row) => ({
-  //     id: row.id,
-  //     name: row.original.name,
-  //     childCount: row.subRows.length,
-  //     subRows: row.subRows.map((subRow) => subRow.original),
-  //   })),
-  // );
-
-  console.log(table.getCoreRowModel().rows);
+  const check3: number[] | undefined = table
+    .getCoreRowModel()
+    .rows.map((r) => r.subRows.length);
+  console.log("check 3, melihat apakah subRows telah terisi ", check3);
 
   return (
     <>

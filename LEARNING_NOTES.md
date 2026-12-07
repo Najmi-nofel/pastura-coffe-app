@@ -1,0 +1,1 @@
+1. data dari Django Rest Framework ternyata memberikan "DecimalField" sebagai string, tidak mengganggu table karena table tidak menggunakan price dari zustand, dan seandainya ingin di ambil valuenya ke state, maka harus di parseFloat terlebih dahulu.

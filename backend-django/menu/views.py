@@ -61,9 +61,10 @@ class ProductViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['category']
 
-    def get_queryset(self):
-        new_queryset = Products.objects.all()
-        category_id = self.request.query_params.get('category')
-        if category_id is not None:
-            new_queryset = self.queryset.filter(category_id=category_id)
-        return new_queryset
+    # sub_rows manual
+    # def get_queryset(self):
+    #     new_queryset = Products.objects.all()
+    #     category_id = self.request.query_params.get('category')
+    #     if category_id is not None:
+    #         new_queryset = self.queryset.filter(category_id=category_id)
+    #     return new_queryset

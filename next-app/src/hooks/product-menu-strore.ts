@@ -75,7 +75,7 @@ interface ProductFormStore {
   //   helper action
   resetForm: () => void;
 
-  // fecth function
+  // fetch function
   fetchCategory: () => Promise<void>;
   fetchProducts: () => Promise<void>;
 

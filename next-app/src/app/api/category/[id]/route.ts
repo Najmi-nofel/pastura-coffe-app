@@ -29,3 +29,37 @@ export async function PUT(
     );
   }
 }
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id } = await params;
+
+    const res = await fetch(`${djangoApiUrl}/menu/categories/${id}/delete`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      return NextResponse.json(
+        { message: "Category deleted success" },
+        { status: 200 },
+      );
+    }
+    return NextResponse.json(
+      {
+        message: `Failed to delete category in Django (status: ${res.status})`,
+      },
+      { status: res.status },
+    );
+  } catch (err) {
+    console.error("Error pada Route Handler DELETE /api/category/[id]", err);
+    return NextResponse.json(
+      {
+        message: "Internal Server Error di Next.js Route Handler",
+        errror: String(err),
+      },
+      { status: 500 },
+    );
+  }
+}

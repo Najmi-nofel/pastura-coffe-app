@@ -80,10 +80,10 @@ function ProductTable() {
     setEditProduct,
     setEditCategory,
     setDeleteProduct,
+    setDeleteCategory,
     productsByCategory,
     loadingCategoriesById,
     fetchProductsByCategory,
-    products,
   } = useProductFormStore();
 
   console.log("Check 1, melihat data yg di fetch ", productsByCategory[2]);
@@ -255,6 +255,10 @@ function ProductTable() {
               setIsDeleteDialogOpen(true);
               setIsProduct(true);
             };
+            const handleDeleteCategory = (category: Category) => {
+              setDeleteCategory(category);
+              setIsDeleteDialogOpen(true);
+            };
             return (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -294,7 +298,7 @@ function ProductTable() {
                     onClick={() =>
                       productRow
                         ? handleDeleteProduct(productCell)
-                        : handleDeleteProduct(productCell)
+                        : handleDeleteCategory(categoryCell)
                     }
                   >
                     <Trash />

@@ -56,6 +56,7 @@ interface ProductFormStore {
 
   // delete by id
   deleteProduct: Product | null;
+  deleteCategory: Category | null;
 
   //   product state action
   setProducts: (products: Product[]) => void;
@@ -71,6 +72,7 @@ interface ProductFormStore {
   setEditCategory: (category: Category) => void;
 
   setDeleteProduct: (product: Product) => void;
+  setDeleteCategory: (category: Category) => void;
 
   //   helper action
   resetForm: () => void;
@@ -86,6 +88,7 @@ interface ProductFormStore {
   submitEditCategory: () => Promise<boolean>;
 
   submitDeleteProduct: () => Promise<boolean>;
+  submitDeleteCategory: () => Promise<boolean>;
 }
 
 export const useProductFormStore = create<ProductFormStore>((set, get) => ({
@@ -111,6 +114,7 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
   editCategory: null,
 
   deleteProduct: null,
+  deleteCategory: null,
 
   productsByCategory: {},
   loadingCategoriesById: {},
@@ -202,6 +206,9 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
   },
   setDeleteProduct: (product) => {
     set({ deleteProduct: product });
+  },
+  setDeleteCategory(category) {
+    set({ deleteCategory: category });
   },
   // reset the form after submiting success
   resetForm: () => {
@@ -454,6 +461,28 @@ export const useProductFormStore = create<ProductFormStore>((set, get) => ({
       console.error("Delete failed:", errorData);
     } catch (error) {
       console.error("Failed to Delete Product:", error);
+    } finally {
+      setIsLoading(false);
+    }
+    return false;
+  },
+  submitDeleteCategory: async () => {
+    const { deleteCategory, resetForm, setIsLoading, fetchCategory } = get();
+
+    setIsLoading(true);
+    try {
+      const res = await fetch(`/api/category/${deleteCategory?.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        await fetchCategory();
+        resetForm();
+        return true;
+      }
+      const errorData = await res.json();
+      console.error("Delete category failed: ", errorData);
+    } catch (error) {
+      console.error("Failed delete category: ", error);
     } finally {
       setIsLoading(false);
     }

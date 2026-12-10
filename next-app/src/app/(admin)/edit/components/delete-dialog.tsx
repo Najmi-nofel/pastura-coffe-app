@@ -25,12 +25,17 @@ function DeleteDialog({
   isProduct,
   setIsProduct,
 }: DeleteDialogProps) {
-  const { deleteProduct, submitDeleteProduct, isLoading } =
-    useProductFormStore();
+  const {
+    deleteProduct,
+    deleteCategory,
+    submitDeleteProduct,
+    submitDeleteCategory,
+    isLoading,
+  } = useProductFormStore();
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    let success;
+    let success: boolean;
     if (isProduct) {
       success = await submitDeleteProduct();
       if (success) {
@@ -45,16 +50,17 @@ function DeleteDialog({
         });
       }
     }
-    // if (success) {
-    //   toast.success(`${categoryName} has been updated!`, {
-    //     position: "top-right",
-    //   });
-    //   onOpenChange(false);
-    // } else {
-    //   toast.error(`Error, ${categoryName} can't be updated.`, {
-    //     position: "top-right",
-    //   });
-    // }
+    success = await submitDeleteCategory();
+    if (success) {
+      toast.success(`${deleteCategory?.name} has been deleted!`, {
+        position: "top-right",
+      });
+      onOpenChange(false);
+    } else {
+      toast.error(`Error, ${deleteCategory?.name} can't be deleted.`, {
+        position: "top-right",
+      });
+    }
   };
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -74,7 +80,12 @@ function DeleteDialog({
                   of product
                 </span>
               ) : (
-                "this category"
+                <span>
+                  <span className="font-semibold tracking-wide text-muted-foreground">
+                    &quot;{deleteCategory?.name}&quot;
+                  </span>
+                  of category
+                </span>
               )}
               ?
             </DialogDescription>
